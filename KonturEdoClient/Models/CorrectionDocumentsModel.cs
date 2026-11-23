@@ -23,7 +23,7 @@ namespace KonturEdoClient.Models
         public UniversalCorrectionDocument SelectedDocument { get; set; }
 
         public List<DocGoodsDetail> Details => SelectedDocument?.CorrectionDocJournal?.Details;
-        public List<DocGoodsDetailsI> DocGoodsDetailsIs => SelectedDocument?.CorrectionDocJournal?.DocGoodsDetailsIs;
+        public List<DocGoodsDetailsI> DocGoodsDetailsIs => SelectedDocument?.CurrentInvoiceDocJournal?.DocGoodsDetailsIs;
         public IEnumerable<object> CorrectionDocumentDetails
         {
             get {
@@ -32,7 +32,7 @@ namespace KonturEdoClient.Models
                     return Details;
                 }
                 else if (SelectedDocument?.CorrectionDocJournal?.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Correction ||
-                    SelectedDocument?.CorrectionDocJournal?.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Invoice)
+                    SelectedDocument?.CorrectionDocJournal?.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement)
                 {
                     return DocGoodsDetailsIs;
                 }
@@ -74,7 +74,7 @@ namespace KonturEdoClient.Models
             var docTypes = new List<KeyValuePair<DataContextManagementUnit.DataAccess.DocJournalType, string>>();
             docTypes.Add(new KeyValuePair<DataContextManagementUnit.DataAccess.DocJournalType, string>(DataContextManagementUnit.DataAccess.DocJournalType.ReturnFromBuyer, "Возврат от покупателя"));
             docTypes.Add(new KeyValuePair<DataContextManagementUnit.DataAccess.DocJournalType, string>(DataContextManagementUnit.DataAccess.DocJournalType.Correction, "Корректировочная с/ф"));
-            docTypes.Add(new KeyValuePair<DataContextManagementUnit.DataAccess.DocJournalType, string>(DataContextManagementUnit.DataAccess.DocJournalType.Invoice, "Добавление товаров"));
+            docTypes.Add(new KeyValuePair<DataContextManagementUnit.DataAccess.DocJournalType, string>(DataContextManagementUnit.DataAccess.DocJournalType.Requirement, "Добавление товаров"));
 
             return docTypes;
         }
@@ -147,29 +147,31 @@ namespace KonturEdoClient.Models
                                               CorrectionDocJournal = correctionDocJournal,
                                               DocumentNumber = updNumber + "-КОР",
                                               InvoiceDocJournal = invoice,
+                                              CurrentInvoiceDocJournal = correctionDocJournal,
                                               DocJournalTag = docJournalTags
                                           });
                         SellerGridColumnName = "Продавец";
                         BuyerGridColumnName = "Покупатель";
                     }
-                    else if(SelectedDocType == DataContextManagementUnit.DataAccess.DocJournalType.Invoice)
+                    else if(SelectedDocType == DataContextManagementUnit.DataAccess.DocJournalType.Requirement)
                     {
-                        docsCollection = (from correctionDocJournal in _abt.DocJournals
-                                          where correctionDocJournal.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Invoice
-                                          && correctionDocJournal.DocDatetime >= DateFrom && correctionDocJournal.DocDatetime < DateTo
-                                          join docJournal in _abt.DocJournals on correctionDocJournal.IdDocMaster equals docJournal.Id
-                                          where docJournal.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement && docJournal.IdDocMaster != null
-                                          join invoice in _abt.DocJournals on docJournal.IdDocMaster equals invoice.IdDocMaster
+                        docsCollection = (from docJournal in _abt.DocJournals
+                                          where docJournal.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Invoice
+                                          && docJournal.DocDatetime >= DateFrom && docJournal.DocDatetime < DateTo
+                                          join correctionDocJournal in _abt.DocJournals on docJournal.IdDocMaster equals correctionDocJournal.Id
+                                          where correctionDocJournal.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement && correctionDocJournal.IdDocMaster != null
+                                          join invoice in _abt.DocJournals on correctionDocJournal.IdDocMaster equals invoice.IdDocMaster
                                           where invoice.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Invoice
                                           && _abt.DocEdoProcessings.Any(d => d.IdDoc == invoice.IdDocMaster && d.DocType == updDocType &&
                                           d.DocStatus != (int)EdiProcessingUnit.Enums.DocEdoSendStatus.Rejected)
-                                          join docGoods in _abt.DocGoods on docJournal.Id equals docGoods.IdDoc
+                                          join docGoods in _abt.DocGoods on correctionDocJournal.Id equals docGoods.IdDoc
                                           join customer in _abt.RefCustomers on docGoods.IdSeller equals customer.IdContractor
                                           where customer.Inn == _currentOrganization.Inn && customer.Kpp == _currentOrganization.Kpp
                                           select new UniversalCorrectionDocument
                                           {
                                               CorrectionDocJournal = correctionDocJournal,
-                                              DocumentNumber = correctionDocJournal.Code,
+                                              DocumentNumber = docJournal.Code,
+                                              CurrentInvoiceDocJournal = docJournal,
                                               InvoiceDocJournal = invoice
                                           });
 
@@ -265,9 +267,9 @@ namespace KonturEdoClient.Models
                 if(baseProcessing == null)
                     baseProcessing = baseProcessings.FirstOrDefault();
             }
-            else if(SelectedDocument.CorrectionDocJournal?.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Invoice)
+            else if(SelectedDocument.CorrectionDocJournal?.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement)
             {
-                sellerContractor = SelectedDocument.CorrectionDocJournal?.DocMaster?.DocGoods?.Seller;
+                sellerContractor = SelectedDocument.CorrectionDocJournal?.DocGoods?.Seller;
 
                 var baseProcessings = from pr in _abt.DocEdoProcessings
                                       where pr.IdDoc == SelectedDocument.InvoiceDocJournal.IdDocMaster && pr.DocType == (int)EdiProcessingUnit.Enums.DocEdoType.Upd
@@ -1176,7 +1178,7 @@ namespace KonturEdoClient.Models
                             Items = itemDetails.ToArray()
                         };
                     }
-                    else if(SelectedDocument.CorrectionDocJournal?.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Invoice)
+                    else if(SelectedDocument.CorrectionDocJournal?.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement)
                     {
                         if (authInHonestMark && isBaseDocumentMarked)
                         {
@@ -1375,7 +1377,7 @@ namespace KonturEdoClient.Models
                             if (_abt.RefItems.Any(r => r.IdName == 30071 && r.IdGood == detail.IdGood && r.Quantity == 1) && SelectedDocument.IsMarked)
                             {
                                 var markedCodes = (from label in _abt.DocGoodsDetailsLabels
-                                                   where label.IdDocSale == SelectedDocument.CorrectionDocJournal.IdDocMaster && label.IdGood == detail.IdGood
+                                                   where label.IdDocSale == SelectedDocument.CorrectionDocJournal.Id && label.IdGood == detail.IdGood
                                                    select label)?.ToArray() ?? new DocGoodsDetailsLabels[] { };
 
                                 var originalMarkedCodes = (from label in _abt.DocGoodsDetailsLabels

@@ -14,6 +14,7 @@ namespace EdiProcessingUnit.Edo.Models
         private string _actStatusStr;
 
         public DocJournal CorrectionDocJournal { get; set; }
+        public DocJournal CurrentInvoiceDocJournal { get; set; } = null;
         public DocJournal InvoiceDocJournal { get; set; }
 
         public bool IsMarked { get; set; }
@@ -49,7 +50,7 @@ namespace EdiProcessingUnit.Edo.Models
                         return "Возврат от покупателя";
                     case (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Correction:
                         return "Корректировочная с/ф";
-                    case (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Invoice:
+                    case (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement:
                         return "Добавление товаров";
                     default:
                         return "";
@@ -66,8 +67,8 @@ namespace EdiProcessingUnit.Edo.Models
                         return CorrectionDocJournal?.DocGoods?.Seller?.Name;
                     case (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Correction:
                         return InvoiceDocJournal?.DocMaster?.DocGoods?.Customer?.Name;
-                    case (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Invoice:
-                        return CorrectionDocJournal?.DocMaster?.DocGoods?.Customer?.Name;
+                    case (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement:
+                        return CorrectionDocJournal?.DocGoods?.Customer?.Name;
                     default:
                         return "";
                 }
@@ -83,8 +84,8 @@ namespace EdiProcessingUnit.Edo.Models
                         return CorrectionDocJournal?.DocGoods?.Customer?.Name;
                     case (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Correction:
                         return InvoiceDocJournal?.DocMaster?.DocGoods?.Seller?.Name;
-                    case (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Invoice:
-                        return CorrectionDocJournal?.DocMaster?.DocGoods?.Seller?.Name;
+                    case (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement:
+                        return CorrectionDocJournal?.DocGoods?.Seller?.Name;
                     default:
                         return "";
                 }
@@ -150,8 +151,8 @@ namespace EdiProcessingUnit.Edo.Models
                 IsMarked = (from label in abtContext.DocGoodsDetailsLabels where label.IdDocSale == InvoiceDocJournal.IdDocMaster select label).Count() > 0;
             else if (CorrectionDocJournal?.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.ReturnFromBuyer)
                 IsMarked = (from label in abtContext.DocGoodsDetailsLabels where label.IdDocReturn == CorrectionDocJournal.Id select label).Count() > 0;
-            else if(CorrectionDocJournal?.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Invoice)
-                IsMarked = (from label in abtContext.DocGoodsDetailsLabels where label.IdDocSale == CorrectionDocJournal.IdDocMaster select label).Count() > 0;
+            else if(CorrectionDocJournal?.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement)
+                IsMarked = (from label in abtContext.DocGoodsDetailsLabels where label.IdDocSale == CorrectionDocJournal.Id select label).Count() > 0;
 
             _actStatusStr = abtContext.SelectSingleValue($"select name from ref_actions where id = {CorrectionDocJournal.ActStatus}");
             return this;
