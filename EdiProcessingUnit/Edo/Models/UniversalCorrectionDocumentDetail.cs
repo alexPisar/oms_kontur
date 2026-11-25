@@ -105,16 +105,17 @@ namespace EdiProcessingUnit.Edo.Models
             return this;
         }
 
-        public UniversalCorrectionDocumentDetail Init(AbtDbContext abtContext, DocJournal invoiceDocJournal, bool isMarked = false, RefEdoGoodChannel edoGoodChannel = null)
+        public UniversalCorrectionDocumentDetail Init(AbtDbContext abtContext, DocJournal invoiceDocJournal, decimal correctionIdDoc, decimal? idDocType = null, bool isMarked = false, RefEdoGoodChannel edoGoodChannel = null)
         {
             _barCode = ItemVendorCode;
 
             BaseDetail = invoiceDocJournal.DocGoodsDetailsIs.FirstOrDefault(d => d.IdGood == this.IdGood);
 
-            if (BaseDetail == null)
+            if (BaseDetail == null && idDocType != (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement)
                 throw new Exception($"Не найден товар {this.IdGood} из корректировки к документу {invoiceDocJournal?.Code}");
 
-            BaseIndex = invoiceDocJournal.DocGoodsDetailsIs.IndexOf(BaseDetail) + 1;
+            if(BaseDetail != null)
+                BaseIndex = invoiceDocJournal.DocGoodsDetailsIs.IndexOf(BaseDetail) + 1;
 
             if (!string.IsNullOrEmpty(edoGoodChannel?.DetailBuyerCodeUpdId))
             {
@@ -186,7 +187,21 @@ namespace EdiProcessingUnit.Edo.Models
                 IEnumerable<DocGoodsDetailsLabels> correctedLabels;
 
                 if(DocDetailsI != null)
-                    correctedLabels = originalLabels;
+                {
+                    if(idDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement)
+                    {
+                        correctedLabels = new List<DocGoodsDetailsLabels>();
+
+                        var addedCorrLabels = (from label in abtContext.DocGoodsDetailsLabels
+                                               where label.IdDocSale == correctionIdDoc && label.IdGood == this.IdGood
+                                               select label)?.ToList();
+
+                        (correctedLabels as List<DocGoodsDetailsLabels>).AddRange(originalLabels);
+                        (correctedLabels as List<DocGoodsDetailsLabels>).AddRange(addedCorrLabels);
+                    }
+                    else
+                        correctedLabels = originalLabels;
+                }
                 else
                     correctedLabels = originalLabels?.Where(o => o.IdDocReturn == null);
 

@@ -101,7 +101,8 @@ namespace EdiProcessingUnit.Edo.Models
         {
             DocJournal invoiceDocJournal;
 
-            if (IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.ReturnFromBuyer)
+            if (IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.ReturnFromBuyer ||
+                IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement)
                 invoiceDocJournal = abt.DocJournals.FirstOrDefault(inv => inv.IdDocMaster == this.IdDocMaster
                 && inv.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Invoice && inv.Code == this.InvoiceNumber);
             else if (IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Correction)
@@ -138,8 +139,18 @@ namespace EdiProcessingUnit.Edo.Models
                                DocDetailsI = docGoodDetail,
                                IdGood = docGoodDetail.IdGood
                            }).ToList();
+            else if(IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement)
+                Details = (from corrInvoice in abt.DocJournals
+                           where corrInvoice.IdDocMaster == this.IdDoc && corrInvoice.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Invoice &&
+                           corrInvoice.Code == this.CorrectionNumber
+                           join docGoodDetail in abt.DocGoodsDetailsIs on corrInvoice.Id equals docGoodDetail.IdDoc
+                           select new UniversalCorrectionDocumentDetail
+                           {
+                               DocDetailsI = docGoodDetail,
+                               IdGood = docGoodDetail.IdGood
+                           }).ToList();
 
-            Details = Details?.Select(u => u.Init(abt, invoiceDocJournal, this.IsMarked, refEdoGoodChannel)?.SetBarCodeFromDataBase(abt))?.Where(u => u != null)?.ToList();
+            Details = Details?.Select(u => u.Init(abt, invoiceDocJournal, this.IdDoc, this.IdDocType, this.IsMarked, refEdoGoodChannel)?.SetBarCodeFromDataBase(abt))?.Where(u => u != null)?.ToList();
 
             refEdoGoodChannel?.EdoUcdValuesPairs?.ToList();
             RefEdoGoodChannel = refEdoGoodChannel;
@@ -159,7 +170,8 @@ namespace EdiProcessingUnit.Edo.Models
                 if (baseProcessing == null)
                     baseProcessing = baseProcessings.FirstOrDefault();
             }
-            else if (IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Correction)
+            else if (IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Correction ||
+                IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement)
             {
                 var baseProcessings = from pr in abt.DocEdoProcessings
                                       where pr.IdDoc == invoiceDocJournal.IdDocMaster && pr.DocType == (int)Enums.DocEdoType.Upd

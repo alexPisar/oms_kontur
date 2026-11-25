@@ -262,6 +262,9 @@ namespace SendEdoDocumentsProcessingUnit.Processors
             var corrInvoices = GetCorrectionDocumentsForEdoAutomaticSend(myOrganization, "VIEW_CORRECTIONS_EDO_AUTOMATIC", dateTimeLastPeriod) ?? new List<UniversalCorrectionDocumentV2>();
             corrDocs.AddRange(corrInvoices);
 
+            var addGoodsInvoices = GetCorrectionDocumentsForEdoAutomaticSend(myOrganization, "VIEW_ADD_GOODS_EDO_AUTOMATIC", dateTimeLastPeriod) ?? new List<UniversalCorrectionDocumentV2>();
+            corrDocs.AddRange(addGoodsInvoices);
+
             int position = 0, block = 10, count = corrDocs.Count();
             var errors = new List<Utils.AsyncOperationEntity<DocEdoProcessing>>();
 
@@ -1883,11 +1886,12 @@ namespace SendEdoDocumentsProcessingUnit.Processors
                     Items = itemDetails.ToArray()
                 };
             }
-            else if (d?.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Correction)
+            else if (d?.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Correction ||
+                d?.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement)
             {
                 foreach(var docDetail in docDetails)
                 {
-                    if (docDetail?.BaseDetail == null)
+                    if (docDetail?.BaseDetail == null && d?.IdDocType != (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement)
                         throw new Exception($"Не найден товар в исходном документе {d.InvoiceNumber}, ID товара {docDetail.IdGood}");
 
                     if (docDetail?.DocDetailsI == null)
@@ -1895,8 +1899,8 @@ namespace SendEdoDocumentsProcessingUnit.Processors
 
                     var additionalInfos = new List<Diadoc.Api.DataXml.ON_NKORSCHFDOPPR_UserContract_1_996_03_05_01_03.AdditionalInfo100>();
 
-                    var baseDetail = docDetail.BaseDetail;
-                    int baseIndex = docDetail.BaseIndex;
+                    var baseDetail = docDetail?.BaseDetail;
+                    int baseIndex = docDetail?.BaseIndex ?? 0;
                     var barCode = docDetail.ItemVendorCode;
                     var detail = docDetail.DocDetailsI;
 
@@ -1907,19 +1911,43 @@ namespace SendEdoDocumentsProcessingUnit.Processors
                     else if (countryCode.Length == 2)
                         countryCode = "0" + countryCode;
 
-                    var oldSubtotal = Math.Round(baseDetail.Quantity * ((decimal)baseDetail.Price - (decimal)baseDetail.DiscountSumm), 2);
-                    var oldVat = (decimal)Math.Round(oldSubtotal * baseDetail.TaxRate / (baseDetail.TaxRate + 100), 2);
-                    var oldPrice = (decimal)Math.Round((oldSubtotal - oldVat) / baseDetail.Quantity, 2, MidpointRounding.AwayFromZero);
+                    decimal oldSubtotal, oldVat, oldPrice;
+                    decimal newSubtotal, newVat, newPrice;
+                    int oldQuantity, newQuantity;
 
-                    var newSubtotal = Math.Round(detail.Quantity * ((decimal)detail.Price - (decimal)detail.DiscountSumm), 2);
-                    var newVat = (decimal)Math.Round(newSubtotal * baseDetail.TaxRate / (baseDetail.TaxRate + 100), 2);
-                    var newPrice = (decimal)Math.Round((newSubtotal - newVat) / detail.Quantity, 2, MidpointRounding.AwayFromZero);
+                    if (d?.IdDocType == (decimal)DataContextManagementUnit.DataAccess.DocJournalType.Requirement)
+                    {
+                        oldQuantity = baseDetail?.Quantity ?? 0;
+                        oldSubtotal = baseDetail != null ? Math.Round(baseDetail.Quantity * ((decimal)baseDetail.Price - (decimal)baseDetail.DiscountSumm), 2) : 0;
+                        oldVat = baseDetail != null ? (decimal)Math.Round(oldSubtotal * baseDetail.TaxRate / (baseDetail.TaxRate + 100), 2) : 0;
+                        oldPrice = baseDetail != null ? (decimal)Math.Round((oldSubtotal - oldVat) / baseDetail.Quantity, 2, MidpointRounding.AwayFromZero) : 0;
+
+                        newQuantity = detail.Quantity + oldQuantity;
+                        newSubtotal = Math.Round(newQuantity * ((decimal)detail.Price - (decimal)detail.DiscountSumm), 2);
+                        newVat = (decimal)Math.Round(newSubtotal * detail.TaxRate / (detail.TaxRate + 100), 2);
+                        newPrice = (decimal)Math.Round((newSubtotal - newVat) / newQuantity, 2, MidpointRounding.AwayFromZero);
+
+                        if (oldPrice == 0)
+                            oldPrice = newPrice;
+                    }
+                    else
+                    {
+                        oldQuantity = baseDetail.Quantity;
+                        oldSubtotal = Math.Round(baseDetail.Quantity * ((decimal)baseDetail.Price - (decimal)baseDetail.DiscountSumm), 2);
+                        oldVat = (decimal)Math.Round(oldSubtotal * baseDetail.TaxRate / (baseDetail.TaxRate + 100), 2);
+                        oldPrice = (decimal)Math.Round((oldSubtotal - oldVat) / baseDetail.Quantity, 2, MidpointRounding.AwayFromZero);
+
+                        newQuantity = detail.Quantity;
+                        newSubtotal = Math.Round(detail.Quantity * ((decimal)detail.Price - (decimal)detail.DiscountSumm), 2);
+                        newVat = (decimal)Math.Round(newSubtotal * baseDetail.TaxRate / (baseDetail.TaxRate + 100), 2);
+                        newPrice = (decimal)Math.Round((newSubtotal - newVat) / detail.Quantity, 2, MidpointRounding.AwayFromZero);
+                    }
 
                     var item = new Diadoc.Api.DataXml.ON_NKORSCHFDOPPR_UserContract_1_996_03_05_01_03.ExtendedInvoiceCorrectionItem
                     {
                         Product = detail.Good.Name,
                         ItemVendorCode = barCode,
-                        OriginalNumber = baseIndex.ToString(),
+                        OriginalNumber = baseIndex > 0 ? baseIndex.ToString() : "0",
                         Unit = new Diadoc.Api.DataXml.ON_NKORSCHFDOPPR_UserContract_1_996_03_05_01_03.ExtendedInvoiceCorrectionItemUnit
                         {
                             OriginalValue = Properties.Settings.Default.DefaultUnit,
@@ -1932,9 +1960,9 @@ namespace SendEdoDocumentsProcessingUnit.Processors
                         },
                         Quantity = new Diadoc.Api.DataXml.ON_NKORSCHFDOPPR_UserContract_1_996_03_05_01_03.ExtendedInvoiceCorrectionItemQuantity
                         {
-                            OriginalValue = baseDetail.Quantity,
-                            OriginalValueSpecified = true,
-                            CorrectedValue = detail.Quantity,
+                            OriginalValue = oldQuantity,
+                            OriginalValueSpecified = oldQuantity > 0,
+                            CorrectedValue = newQuantity,
                             CorrectedValueSpecified = true
                         },
                         TaxRate = new Diadoc.Api.DataXml.ON_NKORSCHFDOPPR_UserContract_1_996_03_05_01_03.ExtendedInvoiceCorrectionItemTaxRate(),
@@ -1974,7 +2002,9 @@ namespace SendEdoDocumentsProcessingUnit.Processors
                         }
                     };
 
-                    switch (baseDetail.TaxRate)
+                    var taxRate = baseDetail?.TaxRate ?? detail.TaxRate;
+
+                    switch (taxRate)
                     {
                         case 0:
                             item.TaxRate.OriginalValue = Diadoc.Api.DataXml.ON_NKORSCHFDOPPR_UserContract_1_996_03_05_01_03.TaxRateUcd736WithTwentyTwoPercent.Item0;
@@ -2077,6 +2107,16 @@ namespace SendEdoDocumentsProcessingUnit.Processors
                                 j++;
                             }
                         }
+                        else
+                        {
+                            if (item.Quantity.CorrectedValue > 0)
+                                throw new Exception($"Товар из ЧЗ {detail.IdGood} забыли пропикать!!!");
+                        }
+                    }
+                    else if (docDetail.HonestMarkGood == EdiProcessingUnit.Enums.HonestMarkGoodType.Instance)
+                    {
+                        if (item.Quantity.CorrectedValue > 0)
+                            throw new Exception($"Товар из ЧЗ {detail.IdGood} забыли пропикать!!!");
                     }
                     else if (isBaseDocumentMarked && docDetail.HonestMarkGood == EdiProcessingUnit.Enums.HonestMarkGoodType.VolumetricVarietal)
                     {
@@ -2128,7 +2168,7 @@ namespace SendEdoDocumentsProcessingUnit.Processors
                                     },
                                     Items = new[]
                                     {
-                                            $"02{volumetricGradeGtin}37{baseDetail?.Quantity.ToString()}"
+                                            $"02{volumetricGradeGtin}37{oldQuantity.ToString()}"
                                     }
                                 };
 
@@ -2141,7 +2181,7 @@ namespace SendEdoDocumentsProcessingUnit.Processors
                                     },
                                     Items = new[]
                                     {
-                                            $"02{volumetricGradeGtin}37{detail?.Quantity.ToString()}"
+                                            $"02{volumetricGradeGtin}37{newQuantity.ToString()}"
                                     }
                                 };
                             }
