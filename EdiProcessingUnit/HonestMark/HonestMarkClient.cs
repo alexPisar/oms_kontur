@@ -207,7 +207,7 @@ namespace EdiProcessingUnit.HonestMark
             var authData = new Dictionary<string, string>();
             authData.Add("Authorization", $"Bearer {_token}");
 
-            var docInfo = _webService.GetRequest<Models.DocumentInfo>($"{_urlAddressHonestMark}/doc/{docId}/info?pg={productGroupStr}", authData);
+            var docInfo = _webService.GetRequest<Models.DocumentInfo>($"{_urlAddressHonestMarkNewVersion}/doc/{docId}/info?pg={productGroupStr}", authData);
 
             return docInfo;
         }
