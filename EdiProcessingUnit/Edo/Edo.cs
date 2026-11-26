@@ -940,7 +940,7 @@ namespace EdiProcessingUnit.Edo
 
         public MessagePatch SendPatchRecipientXmlDocument(string messageId, int docType, IEnumerable<RecipientTitleAttachment> attachments, PowerOfAttorneyToPost powerOfAttorneyToPost = null)
         {
-            var messageToPost = new MessagePatchToPost
+            var messageToPost = new MessagePatchToPostV2
             {
                 BoxId = _actualBoxId,
                 MessageId = messageId
@@ -951,20 +951,15 @@ namespace EdiProcessingUnit.Edo
                 if (powerOfAttorneyToPost != null)
                     recipientAttachment.SignedContent.PowerOfAttorney = powerOfAttorneyToPost;
 
-                if (docType == (int)DocumentType.UniversalTransferDocument)
-                    messageToPost.AddUniversalTransferDocumentBuyerTitle(recipientAttachment);
-                else if (docType == (int)DocumentType.XmlTorg12)
-                    messageToPost.AddXmlTorg12BuyerTitle(recipientAttachment);
-                else if (docType == (int)DocumentType.XmlAcceptanceCertificate)
-                    messageToPost.AddXmlAcceptanceCertificateBuyerTitle(recipientAttachment);
+                messageToPost.RecipientTitles.Add(recipientAttachment);
             }
 
-            return CallApiSafe(new Func<MessagePatch>(() => { return _api.PostMessagePatch(_authToken, messageToPost); }));
+            return CallApiSafe(new Func<MessagePatch>(() => { return _api.PostMessagePatchV4(_authToken, messageToPost); }));
         }
 
         public async Task<MessagePatch> SendPatchRecipientXmlDocumentAsync(string messageId, int docType, IEnumerable<RecipientTitleAttachment> attachments, PowerOfAttorneyToPost powerOfAttorneyToPost = null)
         {
-            var messageToPost = new MessagePatchToPost
+            var messageToPost = new MessagePatchToPostV2
             {
                 BoxId = _actualBoxId,
                 MessageId = messageId
@@ -975,15 +970,10 @@ namespace EdiProcessingUnit.Edo
                 if (powerOfAttorneyToPost != null)
                     recipientAttachment.SignedContent.PowerOfAttorney = powerOfAttorneyToPost;
 
-                if (docType == (int)DocumentType.UniversalTransferDocument)
-                    messageToPost.AddUniversalTransferDocumentBuyerTitle(recipientAttachment);
-                else if (docType == (int)DocumentType.XmlTorg12)
-                    messageToPost.AddXmlTorg12BuyerTitle(recipientAttachment);
-                else if (docType == (int)DocumentType.XmlAcceptanceCertificate)
-                    messageToPost.AddXmlAcceptanceCertificateBuyerTitle(recipientAttachment);
+                messageToPost.RecipientTitles.Add(recipientAttachment);
             }
 
-            return await CallApiSafeAsync(new Func<Task<MessagePatch>>(async () => { return await _api.PostMessagePatchAsync(_authToken, messageToPost); }));
+            return await CallApiSafeAsync(new Func<Task<MessagePatch>>(async () => { return await _api.PostMessagePatchV4Async(_authToken, messageToPost); }));
         }
 
         public MessagePatch SendPatchRecipientXmlDocument(string messageId, int docType, string entityId, byte[] content, byte[] signature = null, PowerOfAttorneyToPost powerOfAttorneyToPost = null)
@@ -1003,20 +993,15 @@ namespace EdiProcessingUnit.Edo
             if (powerOfAttorneyToPost != null)
                 recipientAttachment.SignedContent.PowerOfAttorney = powerOfAttorneyToPost;
 
-            var messageToPost = new MessagePatchToPost
+            var messageToPost = new MessagePatchToPostV2
             {
                 BoxId = _actualBoxId,
                 MessageId = messageId
             };
 
-            if (docType == (int)DocumentType.UniversalTransferDocument)
-                messageToPost.AddUniversalTransferDocumentBuyerTitle(recipientAttachment);
-            else if (docType == (int)DocumentType.XmlTorg12)
-                messageToPost.AddXmlTorg12BuyerTitle(recipientAttachment);
-            else if (docType == (int)DocumentType.XmlAcceptanceCertificate)
-                messageToPost.AddXmlAcceptanceCertificateBuyerTitle(recipientAttachment);
+            messageToPost.RecipientTitles.Add(recipientAttachment);
 
-            return CallApiSafe(new Func<MessagePatch>(() => { return _api.PostMessagePatch(_authToken, messageToPost); }));
+            return CallApiSafe(new Func<MessagePatch>(() => { return _api.PostMessagePatchV4(_authToken, messageToPost); }));
         }
 
         public GeneratedFile GenerateRevocationRequestXml(string messageId, string entityId, string text, Diadoc.Api.Proto.Invoicing.Signer signer)
@@ -1045,19 +1030,19 @@ namespace EdiProcessingUnit.Edo
             if (powerOfAttorneyToPost != null)
                 signatureAttachment.SignedContent.PowerOfAttorney = powerOfAttorneyToPost;
 
-            var postMessage = new MessagePatchToPost
+            var postMessage = new MessagePatchToPostV2
             {
                 BoxId = _actualBoxId,
                 MessageId = messageId
             };
 
-            postMessage.AddRevocationRequestAttachment(signatureAttachment);
-            var messagePatch = CallApiSafe(new Func<MessagePatch>(() => _api.PostMessagePatch(_authToken, postMessage)));
+            postMessage.AddRevocationRequest(signatureAttachment);
+            var messagePatch = CallApiSafe(new Func<MessagePatch>(() => _api.PostMessagePatchV4(_authToken, postMessage)));
         }
 
         public MessagePatch SendPatchSignedDocument(string messageId, string parentEntityId, byte[] signature, PowerOfAttorneyToPost powerOfAttorneyToPost = null)
         {
-            var messageToPost = new MessagePatchToPost
+            var messageToPost = new MessagePatchToPostV2
             {
                 BoxId = _actualBoxId,
                 MessageId = messageId
@@ -1074,7 +1059,7 @@ namespace EdiProcessingUnit.Edo
 
             messageToPost.AddSignature(documentSignature);
 
-            return CallApiSafe(new Func<MessagePatch>(() => { return _api.PostMessagePatch(_authToken, messageToPost); }));
+            return CallApiSafe(new Func<MessagePatch>(() => { return _api.PostMessagePatchV4(_authToken, messageToPost); }));
         }
 
         public GeneratedFile GenerateSignatureRejectionXml(string messageId, string entityId, string text, 
@@ -1106,15 +1091,15 @@ namespace EdiProcessingUnit.Edo
             if (powerOfAttorneyToPost != null)
                 signatureRejectionAttachment.SignedContent.PowerOfAttorney = powerOfAttorneyToPost;
 
-            var postMessage = new MessagePatchToPost
+            var postMessage = new MessagePatchToPostV2
             {
                 BoxId = _actualBoxId,
                 MessageId = messageId
             };
 
-            postMessage.AddXmlSignatureRejectionAttachment(signatureRejectionAttachment);
+            postMessage.AddXmlSignatureRejection(signatureRejectionAttachment);
 
-            var messagePatch = CallApiSafe(new Func<MessagePatch>(() => _api.PostMessagePatch(_authToken, postMessage)));
+            var messagePatch = CallApiSafe(new Func<MessagePatch>(() => _api.PostMessagePatchV4(_authToken, postMessage)));
         }
 
         /// <summary>
