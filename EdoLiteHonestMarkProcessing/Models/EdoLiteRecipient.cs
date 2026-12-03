@@ -13,7 +13,7 @@ namespace EdoLiteHonestMarkProcessing.Models
         public long Id { get; set; }
 
         [JsonProperty(PropertyName = "inn")]
-        public long Inn { get; set; }
+        public string Inn { get; set; }
 
         [JsonProperty(PropertyName = "name")]
         public string Name { get; set; }

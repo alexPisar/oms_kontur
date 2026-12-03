@@ -54,7 +54,7 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <PropertyGroup>
-    <ManifestCertificateThumbprint>8CED658932C59DCD5CD108F1083D3D20770DD1C1</ManifestCertificateThumbprint>
+    <ManifestCertificateThumbprint>8A68641867AF71ED37BDC86FD84162C74A386E82</ManifestCertificateThumbprint>
   </PropertyGroup>
   <PropertyGroup>
     <ManifestKeyFile>EdiProcessingUnit_TemporaryKey.pfx</ManifestKeyFile>

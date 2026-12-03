@@ -17,7 +17,8 @@ namespace EdoLiteHonestMarkProcessing.Edo
         private WebService.ServiceManager _webService;
         private string _cacheName;
         private X509Certificate2 _certificate;
-        private bool _isUuidToken = false;
+        private bool _isUuidToken = true;
+        private string _urlAddressHonestMark;
 
         private EdoLiteClient() : base()
         {
@@ -27,6 +28,9 @@ namespace EdoLiteHonestMarkProcessing.Edo
                     Config.GetInstance().ProxyUserPassword);
             else
                 _webService = new WebService.ServiceManager();
+
+            var fileController = new WebService.Controllers.FileController();
+            _urlAddressHonestMark = fileController.GetApplicationConfigParameter<string>(System.Reflection.Assembly.GetExecutingAssembly().GetName().Name, "UrlAddressHonestMark");
         }
 
         public static EdoLiteClient GetInstance()
@@ -139,8 +143,12 @@ namespace EdoLiteHonestMarkProcessing.Edo
         {
             var authData = new Dictionary<string, string>();
             authData.Add("Authorization", $"Bearer {_token}");
+            string url;
 
-            string url = $"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/incoming-documents?limit={limit}&&offset={offset}";
+            if(_isUuidToken)
+                url = $"{_urlAddressHonestMark}/elk/incoming-documents?limit={limit}&&offset={offset}";
+            else
+                url = $"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/incoming-documents?limit={limit}&&offset={offset}";
 
             if (dateFrom != null)
             {
@@ -172,8 +180,12 @@ namespace EdoLiteHonestMarkProcessing.Edo
         {
             var authData = new Dictionary<string, string>();
             authData.Add("Authorization", $"Bearer {_token}");
+            string url;
 
-            string url = $"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/outgoing-documents?limit={limit}";
+            if(_isUuidToken)
+                url = $"{_urlAddressHonestMark}/elk/outgoing-documents?limit={limit}";
+            else
+                url = $"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/outgoing-documents?limit={limit}";
 
             if (dateFrom != null)
             {
@@ -200,8 +212,14 @@ namespace EdoLiteHonestMarkProcessing.Edo
         {
             var authData = new Dictionary<string, string>();
             authData.Add("Authorization", $"Bearer {_token}");
+            string url;
 
-            var docContentStr = _webService.GetRequest($"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/incoming-documents/{documentId}/content", authData, Encoding.GetEncoding(1251));
+            if (_isUuidToken)
+                url = $"{_urlAddressHonestMark}/elk/incoming-documents/{documentId}/content";
+            else
+                url = $"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/incoming-documents/{documentId}/content";
+
+            var docContentStr = _webService.GetRequest(url, authData, Encoding.GetEncoding(1251));
 
             var fileBytes = Encoding.GetEncoding(1251).GetBytes(docContentStr);
             return fileBytes;
@@ -211,8 +229,14 @@ namespace EdoLiteHonestMarkProcessing.Edo
         {
             var authData = new Dictionary<string, string>();
             authData.Add("Authorization", $"Bearer {_token}");
+            string url;
 
-            var docContentStr = _webService.GetRequest($"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/outgoing-documents/{documentId}/content", authData, Encoding.GetEncoding(1251));
+            if (_isUuidToken)
+                url = $"{_urlAddressHonestMark}/elk/outgoing-documents/{documentId}/content";
+            else
+                url = $"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/outgoing-documents/{documentId}/content";
+
+            var docContentStr = _webService.GetRequest(url, authData, Encoding.GetEncoding(1251));
 
             var fileBytes = Encoding.GetEncoding(1251).GetBytes(docContentStr);
             return fileBytes;
@@ -222,8 +246,14 @@ namespace EdoLiteHonestMarkProcessing.Edo
         {
             var headerData = new Dictionary<string, string>();
             headerData.Add("Authorization", $"Bearer {_token}");
+            string url;
 
-            var docContentStr = _webService.GetRequest($"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/incoming-documents/{documentId}", headerData, Encoding.GetEncoding(1251), "application/zip");
+            if (_isUuidToken)
+                url = $"{_urlAddressHonestMark}/elk/incoming-documents/{documentId}";
+            else
+                url = $"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/incoming-documents/{documentId}";
+
+            var docContentStr = _webService.GetRequest(url, headerData, Encoding.GetEncoding(1251), "application/zip");
 
             var fileBytes = Encoding.GetEncoding(1251).GetBytes(docContentStr);
             return fileBytes;
@@ -233,8 +263,14 @@ namespace EdoLiteHonestMarkProcessing.Edo
         {
             var headerData = new Dictionary<string, string>();
             headerData.Add("Authorization", $"Bearer {_token}");
+            string url;
 
-            var docContentStr = _webService.GetRequest($"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/outgoing-documents/{documentId}", headerData, Encoding.GetEncoding(1251), "application/zip");
+            if (_isUuidToken)
+                url = $"{_urlAddressHonestMark}/elk/outgoing-documents/{documentId}";
+            else
+                url = $"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/outgoing-documents/{documentId}";
+
+            var docContentStr = _webService.GetRequest(url, headerData, Encoding.GetEncoding(1251), "application/zip");
 
             var fileBytes = Encoding.GetEncoding(1251).GetBytes(docContentStr);
             return fileBytes;
@@ -244,8 +280,14 @@ namespace EdoLiteHonestMarkProcessing.Edo
         {
             var headerData = new Dictionary<string, string>();
             headerData.Add("Authorization", $"Bearer {_token}");
+            string url;
 
-            var contentStr = _webService.GetRequest($"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/incoming-documents/{documentId}/print", headerData, Encoding.GetEncoding(1251));
+            if (_isUuidToken)
+                url = $"{_urlAddressHonestMark}/edo/incoming-documents/{documentId}/print";
+            else
+                url = $"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/incoming-documents/{documentId}/print";
+
+            var contentStr = _webService.GetRequest(url, headerData, Encoding.GetEncoding(1251));
 
             var contentBytes = Encoding.GetEncoding(1251).GetBytes(contentStr);
             return contentBytes;
@@ -255,8 +297,14 @@ namespace EdoLiteHonestMarkProcessing.Edo
         {
             var headerData = new Dictionary<string, string>();
             headerData.Add("Authorization", $"Bearer {_token}");
+            string url;
 
-            var contentStr = _webService.GetRequest($"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/outgoing-documents/{documentId}/print", headerData, Encoding.GetEncoding(1251));
+            if (_isUuidToken)
+                url = $"{_urlAddressHonestMark}/edo/outgoing-documents/{documentId}/print";
+            else
+                url = $"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/outgoing-documents/{documentId}/print";
+
+            var contentStr = _webService.GetRequest(url, headerData, Encoding.GetEncoding(1251));
 
             var contentBytes = Encoding.GetEncoding(1251).GetBytes(contentStr);
             return contentBytes;
@@ -280,8 +328,14 @@ namespace EdoLiteHonestMarkProcessing.Edo
             requestData.Add("doc_id", idDocument);
             requestData.Add("signature", signature);
 
-            string result = _webService.PostRequest($"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/incoming-documents/xml/upd/title/970",
-                requestData, null, "multipart/form-data", authData, Encoding.GetEncoding(1251));
+            string url;
+
+            if (_isUuidToken)
+                url = $"{_urlAddressHonestMark}/edo/incoming-documents/xml/upd/title/970";
+            else
+                url = $"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/incoming-documents/xml/upd/title/970";
+
+            string result = _webService.PostRequest(url, requestData, null, "multipart/form-data", authData, Encoding.GetEncoding(1251));
 
             var resultStatus = _webService.GetStatusCode();
 
@@ -309,8 +363,14 @@ namespace EdoLiteHonestMarkProcessing.Edo
 
             requestData.Add("signature", signature);
 
-            string result = _webService.PostRequest($"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/outgoing-documents",
-                requestData, null, "multipart/form-data", authData, Encoding.GetEncoding(1251));
+            string url;
+
+            if (_isUuidToken)
+                url = $"{_urlAddressHonestMark}/edo/outgoing-documents";
+            else
+                url = $"{Properties.Settings.Default.UrlAddressEdoLite}/api/v1/outgoing-documents";
+
+            string result = _webService.PostRequest(url, requestData, null, "multipart/form-data", authData, Encoding.GetEncoding(1251));
 
             var resultStatus = _webService.GetStatusCode();
 

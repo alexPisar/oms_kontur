@@ -35,5 +35,8 @@ namespace EdoLiteHonestMarkProcessing.Models
 
         [JsonProperty(PropertyName = "type")]
         public int Type { get; set; }
+
+        [JsonProperty(PropertyName = "is_title_signed")]
+        public bool IsTitleSigned { get; set; }
     }
 }

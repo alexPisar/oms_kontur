@@ -9,9 +9,6 @@ namespace EdoLiteHonestMarkProcessing.Models
 {
     public class EdoLiteDocumentList
     {
-        [JsonProperty(PropertyName = "count")]
-        public int Count { get; set; }
-
         [JsonProperty(PropertyName = "items")]
         public EdoLiteDocuments[] Items { get; set; }
 
