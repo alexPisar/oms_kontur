@@ -126,7 +126,6 @@ namespace EdoLiteHonestMarkProcessing.Processors
                                 CreateBuyerFileDate = DateTime.Now,
                                 SellerFileId = document.DocEdoProcessing.FileName,
                                 Function = "СЧФДОП",
-                                CreateSellerFileDate = document.DocEdoProcessing.DocDate,
                                 DocName = "Универсальный передаточный документ",
                                 SellerInvoiceNumber = document.DocJournal.Code,
                                 SellerInvoiceDate = document?.DocJournal?.DeliveryDate?.Date ?? document.DocEdoProcessing.DocDate.Date,
@@ -169,6 +168,10 @@ namespace EdoLiteHonestMarkProcessing.Processors
                             }
 
                             var sellerContent = Edo.EdoLiteClient.GetInstance().GetIncomingDocumentContent(docFromEdoLite.EdoId);
+
+                            var reporterDll = new Reporter.ReporterDll();
+                            var sellerReport = reporterDll.ParseDocument<Reporter.Reports.UniversalTransferSellerDocumentUtd970>(sellerContent);
+                            universalBuyerTransferDocument.CreateSellerFileDate = sellerReport.CreateDate;
 
                             string currentDirectoryPath = System.IO.Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
 
